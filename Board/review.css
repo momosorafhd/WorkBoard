@@ -1,0 +1,22 @@
+#reviewBtn{flex:none;font-size:12px;line-height:20px;text-align:left;color:var(--accent);padding:3px 6px;border-radius:5px;background:#ffffff63;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reviewBtn.attention{background:#fff3ce;color:#81430b;font-weight:bold}
+#reviewPage{width:min(100%,640px);max-width:100vw;height:100dvh;max-height:100dvh;padding:16px;border:none;background:#fff9ec;color:#50331b;margin:auto;border-radius:0}
+#reviewPage[open]{display:flex;flex-direction:column;gap:12px}
+.reviewTop,#reviewBottom{display:flex;align-items:center;gap:6px}
+.reviewTop strong{flex:1;font-size:18px}
+#reviewPage button{background:#f1e4cd;padding:8px;color:#50331b}
+#reviewPage .save{margin-left:auto;background:#87461b;color:white}
+#requests{flex:1;overflow:auto;line-height:1.6;min-height:0}
+#requests p,#requests h4{margin:8px 0;font-size:13px}
+.proposal{display:block;background:#fff;border:1px solid #ecdcc1;border-radius:10px;padding:11px;margin-bottom:7px;white-space:pre-wrap;overflow-wrap:anywhere}
+label.proposal{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.proposal input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:#935424;margin:2px 0}
+label.proposal:has(:checked){background:#fff1cf;border-color:#bb7a33}
+label.proposal:has(:disabled){opacity:.55;margin-left:14px}
+#reviewError{color:#a3321e}
+.browser #mini,.browser #pin,.browser #toggle,.browser .folder,.browser #folderLine,.browser #clips{display:none!important}
+body.browser{max-width:660px;margin:auto;background:#eae6dc}
+.browser article{height:100dvh}
+.browser header{cursor:default}
+
+#requests label.destructive{border-color:#ca6253;color:#992f20;background:#fff1ed}

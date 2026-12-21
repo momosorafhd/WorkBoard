@@ -1,0 +1,5 @@
+{
+  "host": "board-host",
+  "server": "/opt/workboard/server.py",
+  "data_dir": "/var/lib/workboard"
+}
