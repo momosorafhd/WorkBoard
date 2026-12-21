@@ -76,7 +76,7 @@ def exchange():
         input=dump(m).encode(),
         capture_output=True,
         timeout=18,
-        creationflags=subprocess.CREATE_NO_WINDOW,
+        creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
     )
     if p.returncode:
         raise ValueError(

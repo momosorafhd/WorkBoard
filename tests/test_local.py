@@ -48,4 +48,12 @@ with tempfile.TemporaryDirectory() as path:
         assert run("get", rows[0]["id"])[0]["note"]
         assert all(i["state"] == "approved" for i in run("queue"))
         assert not run("history")
-    print("Standalone Agent and human review OK")
+    # Call the one-shot sync entry with only a temporary database, without SSH.
+    request = dict(rid="first", pair="example", serial=0, base={}, tasks={}, queue={}, schema=2)
+    reply = subprocess.run(
+        [sys.executable, "-X", "utf8", "server.py", "--data-dir", path],
+        input=json.dumps(request).encode(), capture_output=True, check=True
+    )
+    synced = json.loads(reply.stdout)
+    assert synced["serial"] == 1 and set(synced["tasks"]) == {row["id"] for row in rows}
+    print("Standalone Agent, human review and sync entry OK")
