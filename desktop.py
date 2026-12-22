@@ -52,7 +52,7 @@ def refresh_daily(d):
         t["daily"] = day
         # A completion recorded on the web today can arrive before the PC wakes.
         if status != 4 or not end or end < day:
-            t["status"] = [1, ""]
+            t["status"] = [2, ""]
             t.pop("progress", None)
             for sub in t["subs"].values():
                 sub["done"] = False

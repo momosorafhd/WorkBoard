@@ -134,7 +134,8 @@ body{display:flex}main,#clips{flex:1;min-width:0;margin:0;max-width:none}
 .subname{flex:1;min-width:0;overflow-wrap:anywhere;cursor:text}
 .subname:hover{text-decoration:underline}
 .subcount{font-weight:bold;background:#ffffff65}
-.subcount.compact{font-weight:400;background:none;color:var(--accent);font-size:10px;display:block;justify-self:start;margin:-6px 0 0;line-height:12px;height:12px;opacity:.8;position:relative}
+.subcount.compact,.item .progressTag{font-weight:400;background:none;color:var(--accent);font-size:10px;line-height:12px;opacity:.8;border:0;padding:0;border-radius:0}
+.subcount.compact{display:block;justify-self:start;margin:-6px 0 0;height:12px;position:relative}
 #deleted{justify-content:space-between;padding:5px 10px;background:#ffffff92;color:var(--ink);font-size:13px}
 #deleted button{color:var(--accent);font-weight:bold}
 #deleteText{overflow-wrap:anywhere;max-height:35vh;overflow:auto;margin:14px 0}
@@ -148,6 +149,7 @@ body{display:flex}main,#clips{flex:1;min-width:0;margin:0;max-width:none}
 time{white-space:nowrap}
 #list .item{cursor:pointer}
 .titleSpace{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center}
+.item .title.dailyDone{color:#797979}
 .item .title{flex:0 1 auto;max-width:100%}
 .item .title:has(input),.item p:has(textarea){flex:1;width:auto}
 .item p{width:fit-content;max-width:calc(100% - 29px);cursor:text}
@@ -162,18 +164,16 @@ time.longTerm{font-weight:600;color:var(--accent);padding:1px 4px;border-radius:
 .compactTools{display:flex;align-items:center;gap:8px;grid-column:title/-1;margin:-3px 0 4px}
 .compactTools .subcount.compact{margin:0}
 .compactTools,.subtools{flex-wrap:wrap;min-width:0}
-.item .progressTag{background:#ffffff65;color:var(--accent);font-weight:500}
-.progressTag{border-radius:5px;font-size:12px;padding:2px 7px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.progressTag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.item .progressTag:hover{text-decoration:underline;text-underline-offset:2px}
 #progressEditor{max-height:95vh;overflow:auto}
 #progressEditor h3{margin-bottom:6px}
-#progressIcons,#suggestions{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0}
-#progressIcons button,#suggestions button{padding:4px 7px;border:1px solid #dbc685;border-radius:6px;font-size:12px}
-#progressIcons{display:grid;grid-template-columns:repeat(9,1fr)}
-#progressIcons button{font-size:16px;padding:5px 0}
+#suggestions{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0}
+#suggestions button{padding:4px 7px;border:1px solid #dbc685;border-radius:6px;font-size:12px}
 #suggestions button{flex-grow:1}
 .colorCaption{display:flex;align-items:center;gap:7px;font-size:12px;margin-top:10px}
 #progressState{text-align:center}
-#progressSample{min-width:0;color:#774521;background:#fffbed}
+#progressSample{min-width:0;color:#774521;font-size:12px}
 #progressForm .flex button{flex:none}
 #dateLine[hidden]{display:none}
 /* REVIEW_CSS */
@@ -200,7 +200,7 @@ time.longTerm{font-weight:600;color:var(--accent);padding:1px 4px;border-radius:
 <dialog id="progressEditor"><form id="progressForm">
 <h3>自定义进度</h3>
 <input id="progressLabel" aria-label="进度前缀" placeholder="填写进度，例如等待反馈" required maxlength="32">
-<div id="suggestions"></div><div id="progressIcons"></div>
+<div id="suggestions"></div>
 <div class="colorCaption"><span id="progressState" class="state s2">▶</span> 左侧进行中图标颜色</div><div id="progressHive"></div>
 <div class="flex"><span id="progressSample" class="progressTag"></span><button type="button" id="discardProgress">取消</button><button class="save">保存</button></div>
 </form></dialog>
@@ -506,8 +506,8 @@ function undoEntry(){
  list.splice(index,0,item)
  const t=parent||item
  expansion.set(t[8],true)
- if(filter&&![2,3].includes(t[1])&&(t[3]||iso())!==selected())filter=''
- if([0,4].includes(t[1]))show[t[1]===4?0:1]=true
+ if(filter&&![2,3].includes(displayGroup(t))&&(t[3]||iso())!==selected())filter=''
+ if([0,4].includes(displayGroup(t)))show[t[1]===4?0:1]=true
  open=-1;persist();draw()
  a.querySelector('[data-id="'+tasks.indexOf(t)+'"]')?.scrollIntoView({block:'nearest'})
 }
@@ -530,6 +530,10 @@ function deleteTask(i){
  $('confirmDelete').onclick=()=>{$('deleteDialog').close();$('editor').close();removeEntry(tasks,i)}
  $('deleteDialog').showModal()
 }
+// 只改变已完成长期任务的显示位置，状态和完成日期仍取原值。
+function displayGroup(t){
+ return t[1]===4&&t[9]?.daily?2:t[1]
+}
 function draw(){
  endSubDrag()
  tasks.forEach(applySubOrder)
@@ -539,20 +543,22 @@ function draw(){
 a.innerHTML='<header><strong>工作板</strong><button id="today" class="'+(filter==='today'?'on':'')+'">今天</button>'+[4,0].map((s,j)=>'<button data-filter="'+j+'" class="'+(show[j]?'on':'')+'">'+names[s]+'</button>').join('')+'<button title="切换置顶" id="pin" class="'+(pin?'on':'')+'"><svg viewBox="0 0 24 24" fill="'+(pin?'currentColor':'none')+'" stroke="currentColor" stroke-width="2"><path d="M6 3h12l-2 3v5l4 4H4l4-4V6zM12 15v7"/></svg></button><button id="mini" title="最小化到托盘">'+(mini?'＋':'一')+'</button></header>'
 let rows=''
 const today=iso()
-for(let s of [2,3,1,4,0]){
-if(s===0&&!show[1])continue
-let ids=tasks.map((_,i)=>i).filter(i=>tasks[i][1]===s&&(s!==4||show[0]||(tasks[i][9]?.daily&&tasks[i][5]===today))&&(!filter||[2,3].includes(s)||(tasks[i][3]||iso())===selected()))
-if(!ids.length&&s!==1)continue
+for(const group of [2,3,1,4,0]){
+if((group===0&&!show[1])||(group===4&&!show[0]))continue
+const ids=tasks.map((_,i)=>i).filter(i=>displayGroup(tasks[i])===group&&(!filter||[2,3].includes(group)||(tasks[i][3]||today)===selected()))
+if(!ids.length&&group!==1)continue
 ids.sort((i,j)=>tasks[j][2]-tasks[i][2]||(tasks[i][3]||today).localeCompare(tasks[j][3]||today))
-rows+='<nav>'+(s===2?'正在进行':s===1?'待办':names[s])+'<span>'+ids.length+'</span></nav>'
-for(let i of ids){
-let [title,_,stars,date,note]=tasks[i]
+rows+='<nav>'+(group===2?'正在进行':group===1?'待办':names[group])+'<span>'+ids.length+'</span></nav>'
+for(const i of ids){
+const [title,s,stars,date,note]=tasks[i]
 const meta=tasks[i][9]||{},progress=s===2&&meta.progress
 const node=nodeStates.indexOf(progress?5:s)
+const dailyDone=s===4&&meta.daily
+const stateTip=dailyDone&&tasks[i][5]?'已完成 · '+monthDay(tasks[i][5]):names[s]
 const stateColor=progress?progress.color:colors[s]
-rows+='<div class="item" data-id="'+i+'"><div class="row"><button class="state s'+s+'" style="background:'+stateColor+';color:'+(progress?progressInk(stateColor):contrast(stateColor))+'" title="'+names[s]+'">'+icons[s]+'</button>'+(meta.daily||s===1||s===2||s===3||date?'<time class="'+(meta.daily?'longTerm':'')+'" title="打开任务详情">'+(meta.daily?'长期':date?monthDay(date):'今天')+'</time>':'')+'<div class="titleSpace"><span class="title">'+esc(title)+'</span></div>'+folderButton(tasks[i][6])+rating(stars)+'</div>'+(expanded(tasks[i])?((note?'<p>'+esc(note)+'</p>':'')+checklist(tasks[i])):compactSummary(tasks[i]))+(tasks[i][5]?'<div class="end">'+names[s]+' · '+monthDay(tasks[i][5])+'</div>':'')+(open===i?'<div class="slider"><div class="track" style="--v:'+node*20+'%">'+nodes.map((_,j)=>'<i style="left:'+j*20+'%" class="'+(node===j?'sel':'')+'"></i>').join('')+'</div><input type=range min=0 max=5 value='+node+'><div class="labels">'+nodes.map((x,j)=>'<button data-s="'+nodeStates[j]+'" class="'+(node===j?'sel':'')+'">'+x+'</button>').join('')+'</div><button class="details">任务详情</button></div>':'')+'</div>'
+rows+='<div class="item" data-id="'+i+'"><div class="row"><button class="state s'+s+'" style="background:'+stateColor+';color:'+(progress?progressInk(stateColor):contrast(stateColor))+'" title="'+stateTip+'">'+icons[s]+'</button>'+(meta.daily||s===1||s===2||s===3||date?'<time class="'+(meta.daily?'longTerm':'')+'" title="打开任务详情">'+(meta.daily?'长期':date?monthDay(date):'今天')+'</time>':'')+'<div class="titleSpace"><span class="title'+(dailyDone?' dailyDone':'')+'">'+esc(title)+'</span></div>'+folderButton(tasks[i][6])+rating(stars)+'</div>'+(expanded(tasks[i])?((note?'<p>'+esc(note)+'</p>':'')+checklist(tasks[i])):compactSummary(tasks[i]))+(tasks[i][5]&&!dailyDone?'<div class="end">'+names[s]+' · '+monthDay(tasks[i][5])+'</div>':'')+(open===i?'<div class="slider"><div class="track" style="--v:'+node*20+'%">'+nodes.map((_,j)=>'<i style="left:'+j*20+'%" class="'+(node===j?'sel':'')+'"></i>').join('')+'</div><input type=range min=0 max=5 value='+node+'><div class="labels">'+nodes.map((x,j)=>'<button data-s="'+nodeStates[j]+'" class="'+(node===j?'sel':'')+'">'+x+'</button>').join('')+'</div><button class="details">任务详情</button></div>':'')+'</div>'
 }
-if(s===1)rows+='<button id="quick" title="快捷添加待办">＋</button>'
+if(group===1)rows+='<button id="quick" title="快捷添加待办">＋</button>'
 }
 
 a.innerHTML+='<button id="reviewBtn"></button><div id="list">'+(rows||'<div class="empty">暂无任务<br>点击下方「添加任务」记录安排</div>')+'</div>'+(deletions.length?'<div id="deleted"><span>已删除'+(deletions.at(-1).parent?'子待办':'任务')+'</span><button id="restoreTask">撤销删除</button><button id="dismissDelete" title="关闭撤销提示">×</button></div>':'')+'<footer><button id="toggle"  title="'+(split?'收起':'展开')+'剪贴板">'+(split?'▶':'◀')+'</button><button id="add">＋ 添加任务</button><button id="browseDate" title="查看日历">'+(filter?(filter==='today'?'今天 ': '')+monthDay(selected()):monthDay(iso())+' ▾')+'</button><button id="archive">归档</button><button id="prefs">设置</button></footer>'
@@ -726,8 +732,8 @@ $('form').onsubmit=e=>{
   Object.assign(t,entry)
   // Explicit visibility belongs to the device, independently of task edits.
  }
- if(s===0||s===4)show[s===4?0:1]=true
- if(filter&&![2,3].includes(s)&&(day||iso())!==selected())filter=''
+ if([0,4].includes(displayGroup(entry)))show[s===4?0:1]=true
+ if(filter&&![2,3].includes(displayGroup(entry))&&(day||iso())!==selected())filter=''
  open=-1;$('editor').close();persist();draw()
  a.querySelector('[data-id="'+(idx<0?tasks.length-1:idx)+'"]').scrollIntoView({block:'nearest'})
 }
@@ -788,15 +794,14 @@ function progressInk(color){
 function progressTag(t){
  const p=t[1]===2&&t[9]?.progress
  if(!p)return ''
- return '<button class="progressTag" title="编辑进度">'+esc(p.icon)+' ['+esc(p.label)+']</button>'
+ return '<button class="progressTag" title="编辑进度">['+esc(p.label)+']</button>'
 }
 function previewProgress(){
  const p=progressDraft
  const sample=$('progressSample')
- sample.textContent=p.icon+' ['+($('progressLabel').value.trim()||'进度')+']'
+ sample.textContent='['+($('progressLabel').value.trim()||'进度')+']'
  $('progressState').style.background=p.color
  $('progressState').style.color=progressInk(p.color)
- for(const b of $('progressIcons').children)b.classList.toggle('chosen',b.textContent===p.icon)
  for(const b of $('progressHive').querySelectorAll('button'))b.textContent=b.dataset.c===p.color?'✓':''
 }
 function editProgress(i){
@@ -810,9 +815,7 @@ function editProgress(i){
  $('progressLabel').select()
 }
 $('suggestions').innerHTML=['刚开始','推进中','已过半','收尾中','待验收','等待中','已做完'].map(x=>'<button type="button">'+x+'</button>').join('')
-$('progressIcons').innerHTML=['▶','◷','◐','⌛','⚑','★','✓','!','…'].map(x=>'<button type="button">'+x+'</button>').join('')
 $('suggestions').onclick=e=>{if(e.target.matches('button')){$('progressLabel').value=e.target.textContent;previewProgress()}}
-$('progressIcons').onclick=e=>{if(e.target.matches('button')){progressDraft.icon=e.target.textContent;previewProgress()}}
 $('progressHive').onclick=e=>{if(e.target.dataset.c){progressDraft.color=e.target.dataset.c;previewProgress()}}
 $('progressLabel').oninput=previewProgress
 $('discardProgress').onclick=()=>$('progressEditor').close()

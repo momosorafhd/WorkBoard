@@ -224,7 +224,8 @@ def reconcile(d, base, local):
             and old.get("daily")
             and mine.get("daily") == theirs.get("daily")
             and mine.get("daily", "") > old["daily"]
-            and mine["status"] == [1, ""]
+            and mine["status"] in ([1, ""], [2, ""])
+            and not mine.get("progress")
             and theirs["status"] == [4, theirs["daily"]]
         ):
             mine = {

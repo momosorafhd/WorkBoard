@@ -76,9 +76,9 @@ with tempfile.TemporaryDirectory() as temp, patch.object(
         assert task["status"] == [4, past]
         desktop.exchange()
         v = desktop.ui(dict(cmd="view"))["tasks"][0]
-        assert v[1] == 1 and not v[5] and not v[7][0]["done"] and "progress" not in v[9]
+        assert v[1] == 2 and not v[5] and not v[7][0]["done"] and "progress" not in v[9]
         desktop.exchange()
-        assert server["tasks"][k]["status"] == [1, ""]
+        assert server["tasks"][k]["status"] == [2, ""]
         assert not server["conflicts"]
         t = server["tasks"][k]
         t.update(status=[4, today().isoformat()])

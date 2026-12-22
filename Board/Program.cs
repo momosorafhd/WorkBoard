@@ -10,9 +10,22 @@ namespace Board;
 static class Program {
  [STAThread] static void Main(string[] args){
   ApplicationConfiguration.Initialize();
-  using var mutex=new Mutex(true,"Local\\WorkBoardCommunity_v1"+(args.Contains("--test")?"Test":""),out var first);
-  if(!first){if(!args.Contains("--startup"))Native.PostMessage((IntPtr)65535,Native.Wake,0,0);return;}
-  try{Application.Run(new Window(args));}catch(Exception e){MessageBox.Show(e.Message,"工作板");}
+  // Keep the original launch path even if a newer build replaces the EXE on disk.
+  var executable=Application.ExecutablePath;
+  var test=args.Contains("--test");
+  try{
+   using(var mutex=new Mutex(true,"Local\\WorkBoardCommunity_v1"+(test?"Test":""),out var first)){
+    if(!first){if(!args.Contains("--startup"))Native.PostMessage((IntPtr)65535,Native.Wake,0,0);return;}
+    using var window=new Window(args);
+    Application.Run(window);
+    if(!window.RestartRequested)return;
+   }
+   // The old tray icon and single-instance mutex are gone before relaunch.
+   var start=new ProcessStartInfo(executable){UseShellExecute=false,WorkingDirectory=AppContext.BaseDirectory};
+   start.ArgumentList.Add("--startup");
+   if(test)start.ArgumentList.Add("--test");
+   Process.Start(start)?.Dispose();
+  }catch(Exception e){MessageBox.Show(e.Message,"工作板");}
  }
 }
 static class Native {
@@ -31,6 +44,7 @@ class Window:Form {
  bool Auto=>Registry.CurrentUser.OpenSubKey(RunKey)?.GetValue(AppKey)!=null;
  JsonObject data=new();
  bool quitting,ready,testing,expanded;
+ public bool RestartRequested{get;private set;}
  Rectangle beforeExpand,afterExpand;
  int panelMin;
  void TogglePanel(bool show){
@@ -105,8 +119,20 @@ class Window:Form {
   menu.Items.Add("显示工作板",null,(_,_)=>Reveal());
   menu.Items.Add("设置",null,(_,_)=>{Reveal();if(ready)Send("settings");});
   menu.Items.Add("打开归档",null,(_,_)=>OpenArchive());
+  menu.Items.Add(new ToolStripSeparator());
+  var restart=menu.Items.Add("重启",null,(_,_)=>{
+   if(quitting)return;
+   if(!File.Exists(Application.ExecutablePath)){
+    MessageBox.Show("未找到工作板程序，请等更新完成后再重启。","工作板");
+    return;
+   }
+   RestartRequested=true;
+   quitting=true;
+   Close();
+  });
   menu.Items.Add("退出",null,(_,_)=>{quitting=true;Close();});
   tray.ContextMenuStrip=menu;
+  if(testing&&args.Contains("--test-restart"))restartAfterTest=restart;
   ResizeEnd+=(_,_)=>Save();
   Shown+=async (_,_)=>{
    try{
@@ -128,6 +154,7 @@ class Window:Form {
    }catch(Exception e){if(testing)File.WriteAllText(FileAt("log"),e.ToString());else MessageBox.Show(e.Message,"工作板启动失败");quitting=true;Close();}
   };
  }
+ ToolStripItem? restartAfterTest;
  Process? service;
  JsonObject? snapshot;
  JsonObject Call(JsonObject body){
@@ -179,7 +206,14 @@ class Window:Form {
      if(!testing){using var key=Registry.CurrentUser.CreateSubKey(RunKey);
      if(m["value"]!.GetValue<bool>())key.SetValue(AppKey,"\""+Application.ExecutablePath+"\" --startup");
      else key.DeleteValue(AppKey,false);}Send("sync");break;
-    case "test":if(testing){File.WriteAllText(FileAt("visible.txt"),Visible.ToString());File.WriteAllText(FileAt("result.txt"),m["result"]!.ToString());quitting=true;BeginInvoke(Close);}break;
+    case "test":if(testing){
+     if(restartAfterTest!=null){
+      File.WriteAllText(FileAt("restart.txt"),Environment.ProcessId.ToString());
+      BeginInvoke(restartAfterTest.PerformClick);
+      break;
+     }
+     File.WriteAllText(FileAt("pid.txt"),Environment.ProcessId.ToString());
+     File.WriteAllText(FileAt("visible.txt"),Visible.ToString());File.WriteAllText(FileAt("result.txt"),m["result"]!.ToString());quitting=true;BeginInvoke(Close);}break;
    }
   }catch(Exception e){MessageBox.Show(e.Message,"工作板操作失败");}
  }
@@ -242,7 +276,14 @@ class Window:Form {
  void OpenArchive(){try{Export();Process.Start(new ProcessStartInfo(FileAt("已完成列表.txt")){UseShellExecute=true});}catch(Exception e){MessageBox.Show(e.Message);}}
  protected override void OnFormClosing(FormClosingEventArgs e){
   if(!quitting&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;HideToTray();return;}
-  Save();service?.StandardInput.Close();service?.Dispose();tray.Dispose();base.OnFormClosing(e);
+  Save();
+  if(service!=null){
+   service.StandardInput.Close();
+   if(RestartRequested)service.WaitForExit(3000);
+   service.Dispose();
+  }
+  tray.Dispose();
+  base.OnFormClosing(e);
  }
  protected override void WndProc(ref Message m){
   if(m.Msg==Native.Wake&&IsHandleCreated){Reveal();return;}

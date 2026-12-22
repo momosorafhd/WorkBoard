@@ -84,16 +84,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as browser:
     page.mouse.up()
     page.wait_for_selector("#progressEditor[open]")
     page.click('#suggestions button:text("待验收")')
-    page.click('#progressIcons button:text("★")')
     honey = page.locator("#progressHive button").nth(22)
     color = honey.get_attribute("data-c")
     honey.click()
     page.click("#progressForm .save")
-    assert item.locator(".progressTag").inner_text() == "★ [待验收]"
+    assert item.locator(".progressTag").inner_text() == "[待验收]"
     page.wait_for_timeout(150)
     page.reload()
     assert item.locator(".state").inner_text() == "▶"
-    assert item.locator(".progressTag").inner_text() == "★ [待验收]"
+    assert item.locator(".progressTag").inner_text() == "[待验收]"
 
     def middle(sel):
         box = item.locator(sel).bounding_box()
@@ -125,9 +124,19 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as browser:
         "已完成",
     ]
     item.locator('[data-s="4"]').click()
-    assert "已完成" in item.locator(".end").inner_text()
+    assert not item.locator(".end").count()
+    assert item.locator(".title.dailyDone").is_visible()
+    assert item.locator(".state").get_attribute("title").startswith("已完成 · ")
     page.wait_for_timeout(160)
     page.reload()
     assert item.locator(".state.s4").is_visible()
-    print("long-term, slider, blur, hive, icon, progress reload, today completion OK")
+    for _ in range(2):
+        assert item.count() == 1
+        assert item.evaluate("el=>el.previousElementSibling.textContent") == "正在进行1"
+        page.click('[data-filter="0"]')
+    item.locator(".state").click()
+    item.locator('[data-s="3"]').click()
+    assert not item.locator(".dailyDone").count()
+    assert item.evaluate("el=>el.previousElementSibling.textContent") == "暂停1"
+    print("long-term grouping, slider, blur, hive, progress reload, today completion OK")
     edge.close()
