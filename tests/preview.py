@@ -41,5 +41,10 @@ with sync_playwright() as pw:
     page.goto("https://preview.test/")
     page.wait_for_selector(".progressTag")
     assert page.locator(".item").count() == 3
+    # Show both the collapsed summary with its note and an expanded checklist.
+    first = page.locator(".item").first
+    first.locator(".subcount").click()
+    assert first.locator("p").inner_text() == slides[4]
+    assert not first.locator(".sublist").count()
     page.screenshot(path="docs/preview.png")
     browser.close()

@@ -187,7 +187,7 @@ time.longTerm{font-weight:600;color:var(--accent);padding:1px 4px;border-radius:
 <div class="flex"><button id="paint">图标配色</button><button class="save" id="ok">完成</button></div></dialog>
 <dialog id="browse"><h3>按任务日期查看</h3><div id="calbox"></div><p style="margin:8px">圆点表示当天有安排</p><div class="flex"><button id="all">全部日期</button><button id="back">返回</button></div></dialog>
 <dialog id="deleteDialog"><h3>删除任务</h3><div id="deleteText"></div><div class="flex"><button id="keep">保留</button><button id="confirmDelete">确认删除</button></div></dialog>
-<dialog id="editor"><form id="form">
+<dialog id="editor"><form autocomplete="off" id="form">
 <h3 id="heading"></h3><input id="task" placeholder="任务名称" required maxlength="120">
 <label for="note">备注</label><textarea rows="2" id="note" placeholder="补充进展或下一步"></textarea>
 <div id="manage"></div><details id="newSubs"><summary style="cursor:pointer;padding:5px 0">＋ 添加子待办</summary><textarea id="subDraft" rows="3" placeholder="每行一条，可直接粘贴清单"></textarea></details>
@@ -197,7 +197,7 @@ time.longTerm{font-weight:600;color:var(--accent);padding:1px 4px;border-radius:
 <div class="flex" id="dateLine"><button type="button" id="date"></button><button type="button" id="clear">不指定日期</button></div>
 <div id="calhome"><div id="calendar" hidden><div class="flex"><button type="button" id="prev">◀</button><b id="month"></b><button type="button" id="next">▶</button></div><div id="grid"></div></div></div>
 <div class="flex" style="margin-top:14px"><button type="button" id="deleteTask" hidden>删除任务</button><button id="cancel" type="button">取消</button><button class="save">保存任务</button></div></form></dialog>
-<dialog id="progressEditor"><form id="progressForm">
+<dialog id="progressEditor"><form autocomplete="off" id="progressForm">
 <h3>自定义进度</h3>
 <input id="progressLabel" aria-label="进度前缀" placeholder="填写进度，例如等待反馈" required maxlength="32">
 <div id="suggestions"></div>
@@ -322,6 +322,7 @@ $('clipList').onclick=e=>{
 }
 function quick(b){
  const input=document.createElement('input')
+ setupTextField(input,'快捷添加待办')
  input.className='inline';input.id='quickInput';input.placeholder='输入或粘贴待办，回车保存'
  b.replaceWith(input);input.focus()
  let cancel=false
@@ -346,7 +347,7 @@ function folderButton(path){
  return '<button class="folder '+(path?'linked':'')+'" title="'+tip+'" aria-label="'+tip+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z"/><path d="M2 10H22"/></svg></button>'
 }
 const expansion=new Map(),deletions=[]
-function expanded(t){return expansion.get(t[8])??Boolean(t[4]||t[7]?.length)}
+function expanded(t){return expansion.get(t[8])??Boolean(t[7]?.length)}
 function toggleDetails(i){
  const t=tasks[i],next=!expanded(t)
  expansion.set(t[8],next);saveSettings()
@@ -465,9 +466,22 @@ function checklist(t){
  return '<div class="subtools">'+progressTag(t)+count+'<button class="subadd">＋ 子待办</button></div>'+
  (!list.length?'':'<div class="sublist">'+list.map((x,j)=>'<div class="subrow" data-j="'+j+'"><button role="checkbox" aria-checked="'+x.done+'" aria-label="切换子待办完成状态" class="check '+(x.done?'checked':'')+'">'+(x.done?'✓':'')+'</button><div class="subname" title="单击修改，长按拖动排序">'+esc(x.name)+'</div>'+deleteSubButton+'</div>').join('')+'</div>')
 }
+function setupTextField(input,label){
+ if(input.tagName==='INPUT')input.type='text'
+ input.autocomplete='off'
+ input.inputMode='text'
+ input.setAttribute('aria-label',label)
+ input.setAttribute('data-1p-ignore','')
+ input.setAttribute('data-lpignore','true')
+}
+setupTextField($('task'),'任务名称')
+setupTextField($('note'),'任务备注')
+setupTextField($('subDraft'),'子待办清单')
+setupTextField($('progressLabel'),'进度前缀')
 function addSub(el,t){
  if(el.querySelector('.subinput'))return
  const input=document.createElement('textarea')
+ setupTextField(input,'新增子待办')
  input.className='inline subinput';input.rows=2;input.placeholder='每行一条，回车添加，Shift + 回车换行'
  el.querySelector('.subtools').after(input);input.focus()
  let cancel=false
@@ -486,6 +500,7 @@ function addSub(el,t){
 function renameSub(host,sub){
  if(host.querySelector('input'))return
  const input=document.createElement('input')
+ setupTextField(input,'子待办名称')
  input.className='inline';input.value=sub.name
  host.replaceChildren(input);input.focus();input.select()
  input.onkeydown=e=>{
@@ -556,7 +571,7 @@ const node=nodeStates.indexOf(progress?5:s)
 const dailyDone=s===4&&meta.daily
 const stateTip=dailyDone&&tasks[i][5]?'已完成 · '+monthDay(tasks[i][5]):names[s]
 const stateColor=progress?progress.color:colors[s]
-rows+='<div class="item" data-id="'+i+'"><div class="row"><button class="state s'+s+'" style="background:'+stateColor+';color:'+(progress?progressInk(stateColor):contrast(stateColor))+'" title="'+stateTip+'">'+icons[s]+'</button>'+(meta.daily||s===1||s===2||s===3||date?'<time class="'+(meta.daily?'longTerm':'')+'" title="打开任务详情">'+(meta.daily?'长期':date?monthDay(date):'今天')+'</time>':'')+'<div class="titleSpace"><span class="title'+(dailyDone?' dailyDone':'')+'">'+esc(title)+'</span></div>'+folderButton(tasks[i][6])+rating(stars)+'</div>'+(expanded(tasks[i])?((note?'<p>'+esc(note)+'</p>':'')+checklist(tasks[i])):compactSummary(tasks[i]))+(tasks[i][5]&&!dailyDone?'<div class="end">'+names[s]+' · '+monthDay(tasks[i][5])+'</div>':'')+(open===i?'<div class="slider"><div class="track" style="--v:'+node*20+'%">'+nodes.map((_,j)=>'<i style="left:'+j*20+'%" class="'+(node===j?'sel':'')+'"></i>').join('')+'</div><input type=range min=0 max=5 value='+node+'><div class="labels">'+nodes.map((x,j)=>'<button data-s="'+nodeStates[j]+'" class="'+(node===j?'sel':'')+'">'+x+'</button>').join('')+'</div><button class="details">任务详情</button></div>':'')+'</div>'
+rows+='<div class="item" data-id="'+i+'"><div class="row"><button class="state s'+s+'" style="background:'+stateColor+';color:'+(progress?progressInk(stateColor):contrast(stateColor))+'" title="'+stateTip+'">'+icons[s]+'</button>'+(meta.daily||s===1||s===2||s===3||date?'<time class="'+(meta.daily?'longTerm':'')+'" title="打开任务详情">'+(meta.daily?'长期':date?monthDay(date):'今天')+'</time>':'')+'<div class="titleSpace"><span class="title'+(dailyDone?' dailyDone':'')+'">'+esc(title)+'</span></div>'+folderButton(tasks[i][6])+rating(stars)+'</div>'+(note?'<p>'+esc(note)+'</p>':'')+(expanded(tasks[i])?checklist(tasks[i]):compactSummary(tasks[i]))+(tasks[i][5]&&!dailyDone?'<div class="end">'+names[s]+' · '+monthDay(tasks[i][5])+'</div>':'')+(open===i?'<div class="slider"><div class="track" style="--v:'+node*20+'%">'+nodes.map((_,j)=>'<i style="left:'+j*20+'%" class="'+(node===j?'sel':'')+'"></i>').join('')+'</div><input type=range min=0 max=5 value='+node+'><div class="labels">'+nodes.map((x,j)=>'<button data-s="'+nodeStates[j]+'" class="'+(node===j?'sel':'')+'">'+x+'</button>').join('')+'</div><button class="details">任务详情</button></div>':'')+'</div>'
 }
 if(group===1)rows+='<button id="quick" title="快捷添加待办">＋</button>'
 }
@@ -631,6 +646,7 @@ function inlineEdit(host,i){
  if(host.querySelector('.inline'))return
  const field=host.matches('p')?4:0
  const input=document.createElement(field?'textarea':'input')
+ setupTextField(input,field?'任务备注':'任务名称')
  input.className='inline';input.value=tasks[i][field];input.rows=2
  if(!field)input.maxLength=120
  host.replaceChildren(input);input.focus();input.select()

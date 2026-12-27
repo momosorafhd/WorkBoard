@@ -8,7 +8,7 @@
 {"enabled":true,"config":{"backup_minutes":30}}
 ```
 
-登录管理台后直接访问同源路径 `/api/modules/workboard/board.html`。网页使用宿主的会话和 CSRF 校验，不需要单独的 Web 服务。备份间隔是检查周期，同一自然日只保留一个自动备份。
+如果希望手机竖屏下也能快速打开，可在宿主管理台的总览和侧栏各添加一个「工作板」链接。插件不会改写宿主导航。登录管理台后直接访问同源路径 `/api/modules/workboard/board.html`。网页使用宿主的会话和 CSRF 校验，不需要单独的 Web 服务。任务、备注、子待办和进度使用普通文本输入，页面会请求浏览器关闭自动填充。备份间隔是检查周期，同一自然日只保留一个自动备份。
 
 - 宿主需提供插件 API v1 的 `context.data_dir`、`context.services.provide` 和 `context.http.register`，并支持 `/api/auth/session` 与模块路由。
 - 插件注册 `workboard` 服务。宿主侧可调用 `service.tool({"cmd":"list"}, kind)`。若桥接层未注册工具，需要在宿主中单独接线并限制调用权限。安装插件不会自动向所有模型授权，也不会自动添加导航菜单。

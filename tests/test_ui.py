@@ -38,6 +38,10 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as browser:
     page.route("**/*", route)
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto("https://wb.test/api/modules/workboard/board.html")
+    assert not page.locator('input[type=password]').count()
+    assert page.locator("#task,#note,#subDraft,#progressLabel").evaluate_all(
+        "els=>els.length===4 && els.every(el=>el.autocomplete==='off' && el.inputMode==='text')"
+    )
     page.click("#reviewBtn")
     boxes = page.locator("#requests input")
     assert boxes.count() == 4 and boxes.nth(1).is_disabled()
@@ -66,6 +70,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as browser:
     print("mobile web approval, cascading, direct edit and reload OK")
     page.click("#add")
     page.fill("#task", "每天健身")
+    page.fill("#note", "先热身\n再拉伸")
     page.check("#daily")
     page.click("#newSubs summary")
     page.fill("#subDraft", "热身\n拉伸")
@@ -73,6 +78,19 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as browser:
     page.click("#form .save")
     item = page.locator(".item").filter(has_text="每天健身")
     assert item.locator("time").inner_text() == "长期"
+    assert item.locator("p").inner_text() == "先热身\n再拉伸"
+    item.locator(".subcount").click()
+    assert not item.locator(".sublist").count()
+    item.locator("p").click()
+    item.locator("p textarea").fill("更新后的备注")
+    item.locator("p textarea").press("Enter")
+    page.wait_for_timeout(250)
+    page.reload()
+    assert item.locator("p").inner_text() == "更新后的备注"
+    assert not item.locator(".sublist").count()
+    item.locator(".subcount").click()
+    assert item.locator(".subrow").count() == 2
+    assert item.locator("p").inner_text() == "更新后的备注"
     item.locator(".state").click()
     page.evaluate("window.dispatchEvent(new Event('blur'))")
     assert item.locator(".slider").is_visible()
